@@ -69,6 +69,10 @@ func TestSuppressedExceptTestCoversEveryOut(t *testing.T) {
 		t.Fatal("CI must suppress")
 	}
 	os.Unsetenv("CI")
+	// Fork change (poasterbot/nowifi): with the heartbeat opt-in, an opt-out
+	// env must still force suppression even when it is enabled, so test each
+	// opt-out with NOWIFI_ENABLE_HEARTBEAT set.
+	t.Setenv("NOWIFI_ENABLE_HEARTBEAT", "1")
 	for _, k := range optOutEnvs {
 		t.Setenv(k, "1")
 		if !suppressedExceptTest("v0.18.0") {
@@ -76,13 +80,21 @@ func TestSuppressedExceptTestCoversEveryOut(t *testing.T) {
 		}
 		t.Setenv(k, "false")
 		if suppressedExceptTest("v0.18.0") {
-			t.Fatalf("%s=false must not suppress", k)
+			t.Fatalf("%s=false must not suppress when opted in", k)
 		}
 		os.Unsetenv(k)
 	}
-	if suppressedExceptTest("v0.18.0") {
-		t.Fatal("a released build with no opt-out must beacon")
+	os.Unsetenv("NOWIFI_ENABLE_HEARTBEAT")
+	// Fork change (poasterbot/nowifi): the heartbeat is opt-in. A released
+	// build with no opt-in env set must stay suppressed.
+	if !suppressedExceptTest("v0.18.0") {
+		t.Fatal("a released build with no opt-in must not beacon")
 	}
+	t.Setenv("NOWIFI_ENABLE_HEARTBEAT", "1")
+	if suppressedExceptTest("v0.18.0") {
+		t.Fatal("NOWIFI_ENABLE_HEARTBEAT=1 must enable the heartbeat")
+	}
+	os.Unsetenv("NOWIFI_ENABLE_HEARTBEAT")
 }
 
 func TestFireSendsHeartbeatOncePerDay(t *testing.T) {

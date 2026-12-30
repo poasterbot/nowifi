@@ -96,7 +96,7 @@ fi
 TMPDIR_INSTALL=$(mktemp -d "${TMPDIR:-/tmp}/nowifi-install.XXXXXX")
 trap 'rm -rf "$TMPDIR_INSTALL"' EXIT HUP INT TERM
 ARCHIVE=nowifi-$PLATFORM.tar.gz
-BASE_URL=https://github.com/MikkoParkkola/nowifi/releases/latest/download
+BASE_URL=https://github.com/poasterbot/nowifi/releases/latest/download
 curl --fail --location --proto '=https' --tlsv1.2 "$BASE_URL/$ARCHIVE" -o "$TMPDIR_INSTALL/$ARCHIVE"
 curl --fail --location --proto '=https' --tlsv1.2 "$BASE_URL/checksums.sha256" -o "$TMPDIR_INSTALL/checksums.sha256"
 EXPECTED=$(awk -v archive="$ARCHIVE" '$2 == archive { print $1 }' "$TMPDIR_INSTALL/checksums.sha256")

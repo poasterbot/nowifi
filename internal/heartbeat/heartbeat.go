@@ -14,15 +14,19 @@
 //
 // It is failure-open: any collector timeout, 4xx, or 5xx is swallowed and
 // never reaches the product path — a machine behind a captive portal simply
-// skips the send and tries again on the next run. It is opt-out via
-// DO_NOT_TRACK, NO_TELEMETRY, and NOWIFI_NO_TELEMETRY, and auto-suppressed
-// for CI, dev builds, and tests. Importing this package performs no network
-// I/O and has no init() effects; nothing is sent until Heartbeat runs.
+// skips the send and tries again on the next run.
+//
+// Fork change (poasterbot/nowifi): this heartbeat is opt-IN. Upstream sends it
+// by default (opt-out); here it stays suppressed unless NOWIFI_ENABLE_HEARTBEAT
+// is set truthy. The DO_NOT_TRACK, NO_TELEMETRY, and NOWIFI_NO_TELEMETRY
+// opt-outs still force suppression, and CI, dev builds, and tests are always
+// auto-suppressed. Importing this package performs no network I/O and has no
+// init() effects; nothing is sent until Heartbeat runs.
 //
 // This is separate from the opt-in technique telemetry (internal/telemetry):
 // that channel reports bypass outcomes and only after `nowifi telemetry
-// enable`; the heartbeat counts running installs and is default-on with the
-// same env-var opt-outs as the sibling tools.
+// enable`; the heartbeat counts running installs and, in this fork, is
+// default-OFF, enabled only by NOWIFI_ENABLE_HEARTBEAT.
 package heartbeat
 
 import (
@@ -164,7 +168,13 @@ func suppressedExceptTest(version string) bool {
 			return true
 		}
 	}
-	return false
+	// Fork change (poasterbot/nowifi): the heartbeat is opt-IN here, not
+	// opt-out. It stays suppressed unless NOWIFI_ENABLE_HEARTBEAT is explicitly
+	// set truthy, so a default install never beacons.
+	if v := os.Getenv("NOWIFI_ENABLE_HEARTBEAT"); v != "" && v != "0" && v != "false" {
+		return false
+	}
+	return true
 }
 
 // endpoint returns NOWIFI_TELEMETRY_ENDPOINT when that value is non-empty.
